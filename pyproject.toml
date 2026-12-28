@@ -73,6 +73,10 @@ ignore = [
     "TRY003",
 ]
 
+[tool.ty.src]
+# These files provide runtime PyQt6/Anki fakes for controller tests.
+exclude = ["tests/anki_fakes.py", "tests/test_controller.py"]
+
 [tool.coverage.run]
 source = ["anki_8bitdo_micro"]
 omit = ["tests/*"]
@@ -80,3 +84,4 @@ omit = ["tests/*"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+fail_under = 100

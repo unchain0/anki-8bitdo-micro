@@ -214,6 +214,7 @@ class MacSessionTests(unittest.TestCase):
         value_cb, removal_cb = api.callbacks
         value_cb(None, 0, api.device, 123)
         value_cb(None, 0, 999, 123)
+        value_cb(None, 0, None, 123)
         value_cb(None, 0, api.device, 0)
         self.assertEqual(session.poll(), [api.update])
         self.assertEqual(session.poll(), [])
@@ -222,6 +223,14 @@ class MacSessionTests(unittest.TestCase):
         session.close()
         session.close()
         self.assertEqual(api.closed, [(api.manager, True, True)])
+
+    def test_session_missing_manager_raises(self) -> None:
+        api = FakeSessionLowApi()
+        api.manager = 0
+        fake = cast("MacIOKitApi", api)
+        with self.assertRaises(DeviceConnectionError):
+            macos._MacSession(fake, 0x2DC8, 0x9020)
+        self.assertEqual(api.closed, [])
 
     def test_session_open_failure_cleans_up(self) -> None:
         api = FakeSessionLowApi()
@@ -256,6 +265,16 @@ class MacIOKitApiTests(unittest.TestCase):
             self.skipTest("8BitDo Micro HID device is attached")
         with self.assertRaises(DeviceConnectionError):
             api.open_session(0x2DC8, 0x9020)
+
+    @unittest.skipIf(sys.platform == "darwin", "negative test for non-macOS")
+    def test_backend_default_api_unavailable_off_macos(self) -> None:
+        backend = MacBackend()
+        with self.assertRaises(UnsupportedPlatformError):
+            backend.find_device(
+                device_name="8BitDo Micro gamepad",
+                vendor="2dc8",
+                product="9020",
+            )
 
     @unittest.skipIf(sys.platform == "darwin", "negative test for non-macOS")
     def test_unavailable_frameworks_raise(self) -> None:

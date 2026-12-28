@@ -21,7 +21,7 @@ complexity:
 	$(UV) run radon cc -s -n B anki_8bitdo_micro tests
 
 coverage:
-	$(UV) run coverage run -m pytest
+	$(UV) run coverage run -m pytest -q
 	$(UV) run coverage report -m
 
 e2e:

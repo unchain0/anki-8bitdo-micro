@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import struct
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from anki_8bitdo_micro.backends import create_backend  # noqa: E402
+from anki_8bitdo_micro.backends import linux as linux_backend  # noqa: E402
 from anki_8bitdo_micro.backends.base import (  # noqa: E402
     DeviceConnectionError,
     DeviceDisconnectedError,
@@ -20,7 +23,7 @@ from anki_8bitdo_micro.backends.base import (  # noqa: E402
     format_hex_id,
     parse_hex_id,
 )
-from anki_8bitdo_micro.backends.linux import LinuxBackend  # noqa: E402
+from anki_8bitdo_micro.backends.linux import LinuxBackend, LinuxHandle  # noqa: E402
 from anki_8bitdo_micro.device import (  # noqa: E402
     BTN_A,
     BTN_B,
@@ -58,11 +61,50 @@ class FactoryTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux evdev only")
 class LinuxBackendTests(unittest.TestCase):
+    def test_find_device_delegates_to_sysfs(self) -> None:
+        info = LinuxBackend().find_device(
+            device_name="No Such 8BitDo Device",
+            vendor="ffff",
+            product="ffff",
+        )
+        self.assertIsNone(info)
+
     def test_open_missing_device_raises(self) -> None:
         backend = LinuxBackend()
         info = DeviceInfo("/dev/input/event-missing", "Micro", "2dc8", "9020")
         with self.assertRaises(DeviceConnectionError):
             backend.open_device(info)
+
+    def test_closed_handle_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "event-closed"
+            path.write_bytes(b"")
+            info = DeviceInfo(str(path), "Micro", "2dc8", "9020")
+            handle = LinuxHandle(info)
+            handle.close()
+            self.assertFalse(handle.is_connected())
+            with self.assertRaises(DeviceDisconnectedError):
+                handle.poll()
+
+    def test_read_os_error_mapping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "event-error"
+            path.write_bytes(b"")
+            info = DeviceInfo(str(path), "Micro", "2dc8", "9020")
+            handle = LinuxHandle(info)
+            disconnect = OSError(errno.EIO, "io")
+            with (
+                mock.patch.object(linux_backend.os, "read", side_effect=disconnect),
+                self.assertRaises(DeviceDisconnectedError),
+            ):
+                handle.poll()
+            other = OSError(errno.EINVAL, "invalid")
+            with (
+                mock.patch.object(linux_backend.os, "read", side_effect=other),
+                self.assertRaises(OSError),
+            ):
+                handle.poll()
+            handle.close()
 
     def test_handle_polls_events_and_detects_disconnect(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

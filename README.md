@@ -81,7 +81,7 @@ make test
 make lint
 make types       # uses system Python with Anki and PyQt6 installed
 make complexity
-make coverage    # optional report, no fixed percentage gate
+make coverage    # pytest coverage gate at 100 percent line coverage
 make e2e         # Linux only, headless Anki end-to-end
 make package
 make check

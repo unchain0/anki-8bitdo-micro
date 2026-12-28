@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import types
 import unittest
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -41,6 +43,7 @@ class FakeJoyApi:
         self.devices: dict[int, JoystickCaps] = {}
         self.positions: dict[int, JoystickPosition | None] = {}
         self.device_count = 4
+        self.error: Exception | None = None
 
     def num_devices(self) -> int:
         return self.device_count
@@ -49,6 +52,8 @@ class FakeJoyApi:
         return self.devices.get(joy_id)
 
     def read_position(self, joy_id: int) -> JoystickPosition | None:
+        if self.error is not None:
+            raise self.error
         return self.positions.get(joy_id)
 
 
@@ -160,6 +165,8 @@ class WindowsBackendTests(unittest.TestCase):
         self.assertFalse(handle.is_connected())
         with self.assertRaises(DeviceDisconnectedError):
             handle.poll()
+        api.error = DeviceDisconnectedError("gone")
+        self.assertFalse(handle.is_connected())
         handle.close()
 
 
@@ -233,6 +240,33 @@ class WindowsJoyApiAvailabilityTests(unittest.TestCase):
     def test_windows_api_unavailable_off_windows(self) -> None:
         with self.assertRaises(UnsupportedPlatformError):
             WindowsJoyApi()
+        backend = WindowsBackend()
+        with self.assertRaises(UnsupportedPlatformError):
+            backend.find_device(
+                device_name="8BitDo Micro gamepad",
+                vendor="2dc8",
+                product="9020",
+            )
+
+    def test_api_init_loads_winmm_prototypes(self) -> None:
+        winmm = types.SimpleNamespace(
+            joyGetNumDevs=mock.MagicMock(return_value=2),
+            joyGetDevCapsW=mock.MagicMock(),
+            joyGetPosEx=mock.MagicMock(),
+        )
+        loader = mock.MagicMock(return_value=winmm)
+        with mock.patch.object(ctypes, "WinDLL", loader, create=True):
+            api = WindowsJoyApi()
+        self.assertEqual(api.num_devices(), 2)
+        loader.assert_called_once_with("winmm")
+        self.assertIs(
+            winmm.joyGetDevCapsW.restype,
+            ctypes.c_uint,
+        )
+        self.assertIs(
+            winmm.joyGetPosEx.restype,
+            ctypes.c_uint,
+        )
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows winmm only")

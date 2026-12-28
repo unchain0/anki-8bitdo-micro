@@ -51,5 +51,10 @@ jobs:
           tools/build_package.py
       - name: Unit and native platform API tests
         run: uv run pytest -q
+      - name: Enforce 100 percent line coverage
+        if: runner.os == 'Linux'
+        run: |
+          uv run coverage run -m pytest -q
+          uv run coverage report -m
       - name: Build and verify add-on package
         run: uv run python tools/build_package.py

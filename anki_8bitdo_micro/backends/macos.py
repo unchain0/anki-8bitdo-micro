@@ -6,7 +6,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 from queue import Empty, SimpleQueue
-from typing import Protocol
+from typing import Protocol, cast
 
 from anki_8bitdo_micro.device import ButtonEvent, DeviceInfo, DirectionEvent
 
@@ -184,12 +184,25 @@ class MacIOKitApi:
         """Load macOS frameworks and configure C call signatures."""
         self._cf = _load_framework("CoreFoundation", _COREFOUNDATION_FALLBACK)
         self._iokit = _load_framework("IOKit", _IOKIT_FALLBACK)
-        self._default_mode = ctypes.c_void_p.in_dll(self._cf, "kCFRunLoopDefaultMode")
-        self._key_callbacks = _CFDictionaryKeyCallbacks.in_dll(
-            self._cf, "kCFTypeDictionaryKeyCallBacks"
+        self._default_mode = cast(
+            "ctypes.c_void_p",
+            _load_symbol(ctypes.c_void_p, self._cf, "kCFRunLoopDefaultMode"),
         )
-        self._value_callbacks = _CFDictionaryValueCallbacks.in_dll(
-            self._cf, "kCFTypeDictionaryValueCallBacks"
+        self._key_callbacks = cast(
+            "_CFDictionaryKeyCallbacks",
+            _load_symbol(
+                _CFDictionaryKeyCallbacks,
+                self._cf,
+                "kCFTypeDictionaryKeyCallBacks",
+            ),
+        )
+        self._value_callbacks = cast(
+            "_CFDictionaryValueCallbacks",
+            _load_symbol(
+                _CFDictionaryValueCallbacks,
+                self._cf,
+                "kCFTypeDictionaryValueCallBacks",
+            ),
         )
         self._configure_core_foundation()
         self._configure_iokit()
@@ -598,6 +611,12 @@ class _MacSession:
     ) -> None:
         if self._is_target(device):
             self._connected = False
+
+
+def _load_symbol(symbol_type: object, library: object, name: str) -> object:
+    """Read a CoreFoundation or IOKit symbol from a loaded framework."""
+    in_dll = getattr(symbol_type, "in_dll")  # noqa: B009 - ctypes dynamic class API
+    return cast("object", in_dll(library, name))
 
 
 def _load_framework(name: str, fallback: str) -> ctypes.CDLL:
