@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish add-on package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify tag matches manifest version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(
+              Path("anki_8bitdo_micro/manifest.json").read_text(encoding="utf-8")
+          )
+          expected = f"v{manifest['human_version']}"
+          tag = os.environ["TAG_NAME"]
+          if tag != expected:
+              raise SystemExit(f"tag {tag} does not match manifest {expected}")
+          PY
+      - name: Build and verify add-on package
+        run: python3 tools/build_package.py
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("anki_8bitdo_micro/manifest.json"))["human_version"])')
+          ASSET="dist/anki_8bitdo_micro-${VERSION}.ankiaddon"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$ASSET" --clobber
+          else
+            gh release create "$TAG_NAME" "$ASSET" --title "$TAG_NAME" --generate-notes
+          fi

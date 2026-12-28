@@ -3,45 +3,53 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - LICENSE
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - LICENSE
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12"]
+  quality:
+    name: Linux / quality, coverage, package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Install uv
+      - name: Install uv with dependency cache
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - name: Sync dependencies
-        run: uv sync --frozen --python ${{ matrix.python-version }}
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
       - name: Lint and format
         run: |
-          uv run ruff check .
-          uv run ruff format --check .
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
       - name: Complexity
-        run: uv run radon cc -s -n B anki_8bitdo_micro tests
+        run: uv run --frozen radon cc -s -n B anki_8bitdo_micro tests
       - name: Type-check platform-neutral modules
         run: >
-          uv run ty check
+          uv run --frozen ty check
           anki_8bitdo_micro/backends
           anki_8bitdo_micro/device.py
           anki_8bitdo_micro/deck_ui.py
           anki_8bitdo_micro/help_text.py
           anki_8bitdo_micro/mapping.py
           tests/test_device.py
+          tests/test_device_extra.py
+          tests/test_help_text.py
           tests/test_gamepad_state.py
           tests/test_backends.py
           tests/test_windows_backend.py
@@ -49,12 +57,29 @@ jobs:
           tests/test_macos_ctypes_api.py
           tests/test_mapping.py
           tools/build_package.py
-      - name: Unit and native platform API tests
-        run: uv run pytest -q
-      - name: Enforce 100 percent line coverage
-        if: runner.os == 'Linux'
+      - name: Tests with 100 percent coverage gate
         run: |
-          uv run coverage run -m pytest -q
-          uv run coverage report -m
+          uv run --frozen coverage run -m pytest -q
+          uv run --frozen coverage report -m
       - name: Build and verify add-on package
-        run: uv run python tools/build_package.py
+        run: uv run --frozen python tools/build_package.py
+
+  test:
+    name: ${{ matrix.os }} / tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install uv with dependency cache
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Native platform tests
+        run: uv run --frozen pytest -q

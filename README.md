@@ -100,13 +100,15 @@ desktop window).
 
 ### Cross-platform CI
 
-`.github/workflows/ci.yml` is configured for Ubuntu, Windows, and macOS. It runs
-`pytest` on all three platforms, including the platform-neutral state decoder,
-fake-API backend tests, and native API smoke tests on the host operating
-system, plus package archive verification. The full Anki GUI end-to-end suite
-is Linux-only because it depends on a virtual uinput device and a cloned local
-Anki profile. Physical controller validation still requires an 8BitDo Micro in
-D mode attached to the target operating system.
+`.github/workflows/ci.yml` runs a single Linux quality job for lint, formatting,
+complexity, type checking, the 100 percent line coverage gate, and package
+verification. Windows and macOS run in parallel test-only jobs. Dependency
+downloads are cached, superseded runs are cancelled, and documentation-only
+changes skip CI. `.github/workflows/release.yml` builds and publishes the
+package automatically on version tags matching `manifest.json`. The full Anki
+GUI end-to-end suite is Linux-only because it depends on a virtual uinput
+device and a cloned local Anki profile. Physical controller validation still
+requires an 8BitDo Micro in D mode attached to the target operating system.
 
 ## Distribution
 
