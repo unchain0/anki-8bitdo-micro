@@ -1,13 +1,20 @@
 # 8BitDo Micro for Anki
 
-The add-on reads `/dev/input/event*` from the `8BitDo Micro gamepad` (vendor
-`2dc8`, product `9020`, switch set to D) and performs actions directly in the
-Anki interface. It does not capture the keyboard and needs no external
-software.
+The add-on reads the `8BitDo Micro gamepad` (vendor `2dc8`, product `9020`,
+switch set to D) through the native input API of the running operating
+system and performs actions directly in the Anki interface. It does not
+capture the keyboard and needs no external software.
 
-The D-pad is accepted in both D-mode layouts: stick axes (`ABS_X`/`ABS_Y`) and
-hat axes (`ABS_HAT0X`/`ABS_HAT0Y`). To force hat mode, hold Minus + D-pad left
-for 5 seconds on the controller. The add-on accepts both modes.
+Supported platforms:
+
+- Linux: evdev (`/dev/input/event*`)
+- Windows: winmm joystick API
+- macOS: IOKit HID Manager
+
+The D-pad is accepted in all three D-mode layouts: left-stick axes, right-stick
+axes, and hat/D-pad control. Hold Minus + D-pad up for 5 seconds for D-pad
+control, Minus + D-pad left for left-stick control, or Minus + D-pad right for
+right-stick control. The add-on accepts all layouts.
 
 ## Review
 
@@ -82,7 +89,9 @@ Another B closes the browser.
 
 Keys in `config.json`:
 
-- `device_name`, `vendor_id`, `product_id`: controller identification in sysfs.
+- `device_name`: product name matched on Linux sysfs and Windows winmm.
+- `vendor_id`, `product_id`: hex USB identifiers used on Linux sysfs and
+  macOS IOKit HID matching.
 - `show_connection_tooltip`: show a short notice on connection.
 - `scroll_step`: pixels per scroll step in the card.
 - `repeat_delay_ms`: wait before repeating a held D-pad direction.

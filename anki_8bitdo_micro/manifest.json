@@ -2,8 +2,8 @@
   "package": "anki_8bitdo_micro",
   "name": "8BitDo Micro Controller",
   "author": "Felippe Menezes",
-  "human_version": "1.0.0",
+  "human_version": "1.1.0",
   "homepage": "https://github.com/unchain0/anki-8bitdo-micro",
-  "mod": 1798464158,
+  "mod": 1798466466,
   "conflicts": []
 }

@@ -56,9 +56,7 @@ class EventDecoderTests(unittest.TestCase):
         self.assertEqual(self.feed(EV_ABS, ABS_X, 0), [])
         self.assertEqual(self.feed(EV_ABS, ABS_X, 127), [DirectionEvent("left", False)])
         self.assertEqual(self.feed(EV_ABS, ABS_X, 255), [DirectionEvent("right", True)])
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_X, 127), [DirectionEvent("right", False)]
-        )
+        self.assertEqual(self.feed(EV_ABS, ABS_X, 127), [DirectionEvent("right", False)])
         self.assertEqual(self.feed(EV_ABS, ABS_Y, 0), [DirectionEvent("up", True)])
         self.assertEqual(self.feed(EV_ABS, ABS_Y, 127), [DirectionEvent("up", False)])
         self.assertEqual(self.feed(EV_ABS, ABS_Y, 255), [DirectionEvent("down", True)])
@@ -70,34 +68,20 @@ class EventDecoderTests(unittest.TestCase):
         self.assertEqual(self.feed(EV_ABS, ABS_X, 160), [DirectionEvent("right", True)])
 
     def test_hat_dpad(self) -> None:
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0X, -1), [DirectionEvent("left", True)]
-        )
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("left", False)]
-        )
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0X, 1), [DirectionEvent("right", True)]
-        )
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("right", False)]
-        )
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, -1), [DirectionEvent("left", True)])
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("left", False)])
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, 1), [DirectionEvent("right", True)])
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("right", False)])
         self.assertEqual(self.feed(EV_ABS, ABS_HAT0Y, -1), [DirectionEvent("up", True)])
         self.assertEqual(self.feed(EV_ABS, ABS_HAT0Y, 0), [DirectionEvent("up", False)])
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0Y, 1), [DirectionEvent("down", True)]
-        )
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0Y, 0), [DirectionEvent("down", False)]
-        )
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0Y, 1), [DirectionEvent("down", True)])
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0Y, 0), [DirectionEvent("down", False)])
 
     def test_stick_and_hat_sources_merge_without_duplicate_edges(self) -> None:
         self.assertEqual(self.feed(EV_ABS, ABS_X, 0), [DirectionEvent("left", True)])
         self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, -1), [])
         self.assertEqual(self.feed(EV_ABS, ABS_X, 127), [])
-        self.assertEqual(
-            self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("left", False)]
-        )
+        self.assertEqual(self.feed(EV_ABS, ABS_HAT0X, 0), [DirectionEvent("left", False)])
 
     def test_diagonal_press_and_release(self) -> None:
         self.assertEqual(self.feed(EV_ABS, ABS_X, 0), [DirectionEvent("left", True)])
@@ -117,9 +101,7 @@ class EventDecoderTests(unittest.TestCase):
 
 
 class DeviceFinderTests(unittest.TestCase):
-    def _make_device(
-        self, root: Path, event: str, name: str, vendor: str, product: str
-    ) -> None:
+    def _make_device(self, root: Path, event: str, name: str, vendor: str, product: str) -> None:
         dev = root / "sys" / event / "device"
         (dev / "id").mkdir(parents=True)
         (dev / "name").write_text(name + "\n", encoding="utf-8")
@@ -145,17 +127,13 @@ class DeviceFinderTests(unittest.TestCase):
             base = Path(tmp)
             self._make_device(base, "event1", "8BitDo Micro gamepad", "2dc8", "9021")
             self._make_device(base, "event2", "Other gamepad", "2dc8", "9020")
-            self.assertIsNone(
-                find_micro_device(sysfs_root=base / "sys", dev_root=base / "dev")
-            )
+            self.assertIsNone(find_micro_device(sysfs_root=base / "sys", dev_root=base / "dev"))
 
     def test_accepts_uppercase_hex_and_sorts_event_numbers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             self._make_device(base, "event10", "8BitDo Micro gamepad", "2DC8", "9020")
-            self._make_device(
-                base, "event2", "8BitDo Micro gamepad E2E", "2dc8", "9020"
-            )
+            self._make_device(base, "event2", "8BitDo Micro gamepad E2E", "2dc8", "9020")
             info = find_micro_device(
                 sysfs_root=base / "sys",
                 dev_root=base / "dev",

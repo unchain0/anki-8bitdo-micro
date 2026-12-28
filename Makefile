@@ -1,18 +1,37 @@
-.PHONY: test lint format package clean
+.PHONY: test lint format types complexity coverage e2e package clean check
+
+UV ?= uv
+TYPECHECK_PYTHON ?= /usr
 
 test:
-	python3 -m unittest discover -s tests -p 'test_*.py' -v
+	$(UV) run pytest -q
 
 lint:
-	ruff check --select E,F,I --ignore E501 anki_8bitdo_micro tests
-	ruff format --check anki_8bitdo_micro tests
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
 
 format:
-	ruff format anki_8bitdo_micro tests
+	$(UV) run ruff format .
+	$(UV) run ruff check --fix .
+
+types:
+	$(UV) run ty check --python $(TYPECHECK_PYTHON) anki_8bitdo_micro tests
+
+complexity:
+	$(UV) run radon cc -s -n B anki_8bitdo_micro tests
+
+coverage:
+	$(UV) run coverage run -m pytest
+	$(UV) run coverage report -m
+
+e2e:
+	python3 tests/e2e/test_e2e.py
 
 package:
-	./package.sh
+	$(UV) run python tools/build_package.py
 
 clean:
 	rm -rf dist .ruff_cache .pytest_cache
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+
+check: lint complexity test

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Sync dependencies
+        run: uv sync --frozen --python ${{ matrix.python-version }}
+      - name: Lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Complexity
+        run: uv run radon cc -s -n B anki_8bitdo_micro tests
+      - name: Type-check platform-neutral modules
+        run: >
+          uv run ty check
+          anki_8bitdo_micro/backends
+          anki_8bitdo_micro/device.py
+          anki_8bitdo_micro/deck_ui.py
+          anki_8bitdo_micro/help_text.py
+          anki_8bitdo_micro/mapping.py
+          tests/test_device.py
+          tests/test_gamepad_state.py
+          tests/test_backends.py
+          tests/test_windows_backend.py
+          tests/test_macos_backend.py
+          tests/test_mapping.py
+      - name: Unit and native platform API tests
+        run: uv run pytest -q
+      - name: Build and verify add-on package
+        run: uv run python tools/build_package.py

@@ -9,17 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from anki_8bitdo_micro.controller import ease_for_grade  # noqa: E402
 from anki_8bitdo_micro.deck_ui import deck_action_js  # noqa: E402
+from anki_8bitdo_micro.mapping import ease_for_grade  # noqa: E402
 
 
 class GradeMappingTests(unittest.TestCase):
     def test_four_button_mode(self) -> None:
         self.assertEqual(
-            {
-                name: ease_for_grade(name, 4)
-                for name in ("again", "hard", "good", "easy")
-            },
+            {name: ease_for_grade(name, 4) for name in ("again", "hard", "good", "easy")},
             {"again": 1, "hard": 2, "good": 3, "easy": 4},
         )
 

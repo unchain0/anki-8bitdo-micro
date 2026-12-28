@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+"""JavaScript helpers for deck list actions."""
 
 from __future__ import annotations
 
@@ -6,16 +7,11 @@ import json
 
 
 def _safe_json(value: object) -> str:
-    return (
-        json.dumps(value)
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-        .replace("&", "\\u0026")
-    )
+    return json.dumps(value).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
 def deck_action_js(action: str, anchor: int | None) -> str:
-    """Builds the JS call that selects or activates a deck in the deck browser."""
+    """Build the JS call that selects or activates a deck in the deck browser."""
     action_json = _safe_json(action)
     anchor_json = _safe_json(str(anchor) if anchor is not None else None)
     return f"""(function () {{
@@ -27,7 +23,10 @@ def deck_action_js(action: str, anchor: int | None) -> str:
   if (styleRoot && !document.getElementById(styleId)) {{
     const style = document.createElement('style');
     style.id = styleId;
-    style.textContent = 'tr.deck.micro-deck-selected > td {{ background-color: rgba(76,154,255,0.22) !important; }} tr.deck.micro-deck-selected > td:first-child {{ box-shadow: inset 4px 0 0 #4c9aff; }}';
+    style.textContent =
+      'tr.deck.micro-deck-selected > td {{ ' +
+      'background-color: rgba(76,154,255,0.22) !important; }} ' +
+      'tr.deck.micro-deck-selected > td:first-child {{ box-shadow: inset 4px 0 0 #4c9aff; }}';
     styleRoot.appendChild(style);
   }}
   function visible(el) {{
@@ -39,15 +38,21 @@ def deck_action_js(action: str, anchor: int | None) -> str:
     return visible(row) && row.querySelector('a.deck');
   }});
   if (!rows.length) return JSON.stringify(null);
-  let selected = rows.find(function (row) {{ return row.classList.contains('micro-deck-selected'); }}) || null;
+  let selected = rows.find(function (row) {{
+    return row.classList.contains('micro-deck-selected');
+  }}) || null;
   let idx = selected ? rows.indexOf(selected) : -1;
   const hadSelection = idx >= 0;
   if (idx < 0) {{
-    idx = anchor == null ? -1 : rows.findIndex(function (row) {{ return String(row.id) === anchor; }});
+    idx = anchor == null ? -1 : rows.findIndex(function (row) {{
+      return String(row.id) === anchor;
+    }});
     if (idx < 0) idx = 0;
   }}
   if (action === 'current') {{
-    idx = anchor == null ? -1 : rows.findIndex(function (row) {{ return String(row.id) === anchor; }});
+    idx = anchor == null ? -1 : rows.findIndex(function (row) {{
+      return String(row.id) === anchor;
+    }});
     if (idx < 0) idx = 0;
     selected = rows[idx];
   }} else if (action === 'up' || action === 'down') {{
