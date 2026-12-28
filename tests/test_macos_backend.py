@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import sys
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from anki_8bitdo_micro.backends import macos  # noqa: E402
 from anki_8bitdo_micro.backends.base import (  # noqa: E402
     DeviceConnectionError,
     DeviceDisconnectedError,
@@ -160,6 +163,81 @@ class MacBackendTests(unittest.TestCase):
         api.session.updates = [(GENERIC_DESKTOP_PAGE, HAT_USAGE, 8, 0, 7)]
         self.assertEqual(handle.poll(), [DirectionEvent("down", False)])
         handle.close()
+
+
+Callback = Callable[[int | None, int, int | None, int | None], None]
+
+
+class FakeSessionLowApi:
+    def __init__(self) -> None:
+        self.manager = 101
+        self.device: int | None = 202
+        self.opened = True
+        self.callbacks: tuple[Callback, Callback] | None = None
+        self.closed: list[tuple[int, bool, bool]] = []
+        self.scheduled: list[int] = []
+        self.update = (BUTTON_USAGE_PAGE, 1, 1, 0, 1)
+
+    def create_manager(self, vendor: int, product: int) -> int:
+        del vendor, product
+        return self.manager
+
+    def register_callbacks(self, manager: int, value_cb: Callback, removal_cb: Callback) -> None:
+        del manager
+        self.callbacks = (value_cb, removal_cb)
+
+    def schedule_manager(self, manager: int) -> None:
+        self.scheduled.append(manager)
+
+    def open_manager(self, manager: int) -> bool:
+        del manager
+        return self.opened
+
+    def find_in_manager(self, manager: int, vendor: int, product: int) -> int | None:
+        del manager, vendor, product
+        return self.device
+
+    def read_update(self, value_ref: int) -> tuple[int, int, int, int, int] | None:
+        return self.update if value_ref else None
+
+    def close_manager(self, manager: int, *, scheduled: bool, opened: bool) -> None:
+        self.closed.append((manager, scheduled, opened))
+
+
+class MacSessionTests(unittest.TestCase):
+    def test_session_callbacks_queue_and_close(self) -> None:
+        api = FakeSessionLowApi()
+        fake = cast("MacIOKitApi", api)
+        session = macos._MacSession(fake, 0x2DC8, 0x9020)
+        self.assertTrue(session.is_connected())
+        assert api.callbacks is not None
+        value_cb, removal_cb = api.callbacks
+        value_cb(None, 0, api.device, 123)
+        value_cb(None, 0, 999, 123)
+        value_cb(None, 0, api.device, 0)
+        self.assertEqual(session.poll(), [api.update])
+        self.assertEqual(session.poll(), [])
+        removal_cb(None, 0, api.device, api.device)
+        self.assertFalse(session.is_connected())
+        session.close()
+        session.close()
+        self.assertEqual(api.closed, [(api.manager, True, True)])
+
+    def test_session_open_failure_cleans_up(self) -> None:
+        api = FakeSessionLowApi()
+        api.opened = False
+        fake = cast("MacIOKitApi", api)
+        with self.assertRaises(DeviceConnectionError):
+            macos._MacSession(fake, 0x2DC8, 0x9020)
+        self.assertEqual(api.closed, [(api.manager, True, False)])
+
+    def test_session_missing_device_cleans_up(self) -> None:
+        api = FakeSessionLowApi()
+        api.device = None
+        fake = cast("MacIOKitApi", api)
+        with self.assertRaises(DeviceConnectionError):
+            macos._MacSession(fake, 0x2DC8, 0x9020)
+        self.assertEqual(api.closed, [(api.manager, True, True)])
 
 
 class MacIOKitApiTests(unittest.TestCase):

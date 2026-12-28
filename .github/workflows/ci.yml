@@ -46,7 +46,9 @@ jobs:
           tests/test_backends.py
           tests/test_windows_backend.py
           tests/test_macos_backend.py
+          tests/test_macos_ctypes_api.py
           tests/test_mapping.py
+          tools/build_package.py
       - name: Unit and native platform API tests
         run: uv run pytest -q
       - name: Build and verify add-on package

@@ -100,12 +100,13 @@ desktop window).
 
 ### Cross-platform CI
 
-`.github/workflows/ci.yml` runs on Ubuntu, Windows, and macOS. On Windows and
-macOS it loads and exercises the native backend API paths in tests and
-validates the package archive. It runs `pytest` on all three platforms,
-including the platform-neutral state decoder, fake-API backend tests, and
-native API smoke tests. The full Anki GUI end-to-end suite is Linux-only
-because it depends on a virtual uinput device and a cloned local Anki profile.
+`.github/workflows/ci.yml` is configured for Ubuntu, Windows, and macOS. It runs
+`pytest` on all three platforms, including the platform-neutral state decoder,
+fake-API backend tests, and native API smoke tests on the host operating
+system, plus package archive verification. The full Anki GUI end-to-end suite
+is Linux-only because it depends on a virtual uinput device and a cloned local
+Anki profile. Physical controller validation still requires an 8BitDo Micro in
+D mode attached to the target operating system.
 
 ## Distribution
 

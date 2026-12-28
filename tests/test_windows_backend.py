@@ -7,6 +7,7 @@ import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -14,8 +15,11 @@ sys.path.insert(0, str(ROOT))
 from anki_8bitdo_micro.backends.base import (  # noqa: E402
     DeviceConnectionError,
     DeviceDisconnectedError,
+    UnsupportedPlatformError,
 )
 from anki_8bitdo_micro.backends.windows import (  # noqa: E402
+    JOYERR_NOERROR,
+    JOYERR_UNPLUGGED,
     JoyCapsW,
     JoyInfoEx,
     JoystickCaps,
@@ -157,6 +161,78 @@ class WindowsBackendTests(unittest.TestCase):
         with self.assertRaises(DeviceDisconnectedError):
             handle.poll()
         handle.close()
+
+
+class FakeWinmm:
+    def __init__(self) -> None:
+        self.position = (5, 100, 200, 300, 400, 9000)
+        self.position_error = JOYERR_NOERROR
+
+    def joyGetNumDevs(self) -> int:  # noqa: N802
+        return 4
+
+    def joyGetDevCapsW(  # noqa: N802
+        self, joy_id: int, caps_ptr: Any, size: int
+    ) -> int:
+        del size
+        if joy_id != 0:
+            return JOYERR_UNPLUGGED
+        caps = ctypes.cast(caps_ptr, ctypes.POINTER(JoyCapsW)).contents
+        caps.szPname = "8BitDo Micro gamepad"
+        return JOYERR_NOERROR
+
+    def joyGetPosEx(  # noqa: N802
+        self, joy_id: int, info_ptr: Any
+    ) -> int:
+        del joy_id
+        if self.position_error != JOYERR_NOERROR:
+            return self.position_error
+        info = ctypes.cast(info_ptr, ctypes.POINTER(JoyInfoEx)).contents
+        (
+            info.dwButtons,
+            info.dwXpos,
+            info.dwYpos,
+            info.dwZpos,
+            info.dwRpos,
+            info.dwPOV,
+        ) = self.position
+        return JOYERR_NOERROR
+
+
+class WindowsJoyApiWrapperTests(unittest.TestCase):
+    def _api(self) -> tuple[WindowsJoyApi, FakeWinmm]:
+        api = WindowsJoyApi.__new__(WindowsJoyApi)
+        winmm = FakeWinmm()
+        api._winmm = winmm
+        return api, winmm
+
+    def test_num_devices_and_caps(self) -> None:
+        api, _winmm = self._api()
+        self.assertEqual(api.num_devices(), 4)
+        caps = api.device_caps(0)
+        assert caps is not None
+        self.assertEqual(caps.name, "8BitDo Micro gamepad")
+        self.assertIsNone(api.device_caps(1))
+
+    def test_read_position_and_errors(self) -> None:
+        api, winmm = self._api()
+        position = api.read_position(0)
+        assert position is not None
+        self.assertEqual(position.buttons, 5)
+        self.assertEqual(position.x, 100)
+        self.assertEqual(position.pov, 9000)
+        winmm.position_error = JOYERR_UNPLUGGED
+        with self.assertRaises(DeviceDisconnectedError):
+            api.read_position(0)
+        winmm.position_error = 5
+        self.assertIsNone(api.read_position(0))
+
+
+class WindowsJoyApiAvailabilityTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "win32", "negative test for non-Windows")
+    def test_windows_api_unavailable_off_windows(self) -> None:
+        with self.assertRaises(UnsupportedPlatformError):
+            WindowsJoyApi()
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows winmm only")

@@ -333,7 +333,11 @@ class MacIOKitApi:
         manager = self._iokit.IOHIDManagerCreate(None, 0)
         if not manager:
             return 0
-        matching = self._matching_dictionary(vendor, product)
+        try:
+            matching = self._matching_dictionary(vendor, product)
+        except Exception:
+            self._cf.CFRelease(manager)
+            raise
         self._iokit.IOHIDManagerSetDeviceMatching(manager, matching)
         self._cf.CFRelease(matching)
         return int(manager)
