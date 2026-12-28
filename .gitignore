@@ -1,0 +1,9 @@
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+dist/
+*.ankiaddon
+anki_8bitdo_micro/meta.json

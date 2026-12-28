@@ -1,0 +1,9 @@
+{
+  "device_name": "8BitDo Micro gamepad",
+  "vendor_id": "2dc8",
+  "product_id": "9020",
+  "show_connection_tooltip": true,
+  "scroll_step": 220,
+  "repeat_delay_ms": 380,
+  "repeat_interval_ms": 95
+}
