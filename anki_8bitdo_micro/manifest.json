@@ -3,5 +3,7 @@
   "name": "8BitDo Micro Controller",
   "author": "Felippe Menezes",
   "human_version": "1.0.0",
-  "homepage": "https://github.com/unchain0/anki-8bitdo-micro"
+  "homepage": "https://github.com/unchain0/anki-8bitdo-micro",
+  "mod": 1798464158,
+  "conflicts": []
 }
