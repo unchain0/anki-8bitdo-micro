@@ -45,6 +45,18 @@ same table inside Anki.
 - Input is ignored when Anki is not the active application.
 - No network calls, telemetry, or runtime dependencies beyond Anki itself.
 
+## Distribution
+
+GitHub Releases hosts the `.ankiaddon` package. The package follows Anki's
+sharing layout: files are at the zip root, `manifest.json` contains `package`
+and `name`, and build-only files such as `meta.json` and `__pycache__` are not
+included.
+
+To list the add-on on AnkiWeb as well, sign in at
+<https://ankiweb.net/shared/addons> and upload the same `.ankiaddon` file with
+the Upload button. AnkiWeb assigns the public add-on code and handles
+compatibility metadata.
+
 ## Development
 
 ```sh
