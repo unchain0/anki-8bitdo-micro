@@ -84,14 +84,14 @@ class JoyCapsW(ctypes.Structure):
     ]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class JoystickCaps:
     """Product name reported for one Windows joystick slot."""
 
     name: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class JoystickPosition:
     """Button and axis snapshot reported by the Windows joystick API."""
 

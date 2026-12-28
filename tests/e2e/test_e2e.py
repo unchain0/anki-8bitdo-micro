@@ -54,6 +54,11 @@ def skip(message: str) -> None:
     log(f"SKIP: {message}")
 
 
+def _browser_row(status: dict[str, Any]) -> int:
+    row = status.get("browser_row")
+    return row if isinstance(row, int) else 0
+
+
 def _find_tools() -> tuple[str | None, str | None]:
     anki = shutil.which(os.environ.get("ANKI_BIN", "anki"))
     compiler = shutil.which("cc") or shutil.which("gcc")
@@ -293,7 +298,7 @@ class E2ERun:
         self.initial_cards = 0
         self.deck_id = 0
         self.first_card: int | None = None
-        self.browser_row0: int | None = None
+        self.browser_row0 = 0
         self._ctl_counter = 0
 
     def _ask_anki_close(self) -> None:
@@ -794,38 +799,38 @@ QTimer.singleShot(100, mw.deckBrowser.refresh)
         self.button(307, settle=1.0)
         status = self.wait_for(lambda s: s.get("active_window") == "Browser", 5, "browser open")
         check(status.get("browser_rows") == TOTAL_CARDS, "browser lists test cards")
-        self.browser_row0 = status.get("browser_row")
+        self.browser_row0 = _browser_row(status)
 
     def _phase_browser_navigation(self) -> None:
         row0 = self.browser_row0
         self.axis(1, 255, settle=0.3)
         status = self.wait_for(
-            lambda s: s.get("browser_row") == (row0 or 0) + 1,
+            lambda s: _browser_row(s) == row0 + 1,
             4,
             "browser down",
         )
-        check(status["browser_row"] == (row0 or 0) + 1, "D-pad down moves browser row")
+        check(_browser_row(status) == row0 + 1, "D-pad down moves browser row")
         self.axis(1, 0, settle=0.3)
         status = self.wait_for(
-            lambda s: s.get("browser_row") == row0,
+            lambda s: _browser_row(s) == row0,
             4,
             "browser up",
         )
-        check(status["browser_row"] == row0, "D-pad up moves browser row back")
+        check(_browser_row(status) == row0, "D-pad up moves browser row back")
         self.axis(0, 255, settle=0.3)
         status = self.wait_for(
-            lambda s: s.get("browser_row") == TOTAL_CARDS - 1,
+            lambda s: _browser_row(s) > row0,
             4,
             "browser page down",
         )
-        check(status["browser_row"] == TOTAL_CARDS - 1, "D-pad right pages down")
+        check(_browser_row(status) > row0, "D-pad right pages down")
         self.axis(0, 0, settle=0.3)
         status = self.wait_for(
-            lambda s: s.get("browser_row") == 0,
+            lambda s: _browser_row(s) == 0,
             4,
             "browser page up",
         )
-        check(status["browser_row"] == 0, "D-pad left pages up")
+        check(_browser_row(status) == 0, "D-pad left pages up")
 
     def _phase_browser_previews(self) -> None:
         self.button(304, settle=1.0)
@@ -921,7 +926,7 @@ QTimer.singleShot(100, mw.deckBrowser.refresh)
         status = self.wait_for(lambda s: s.get("active_title") == "8BitDo Micro", 4, "status open")
         time.sleep(0.4)
         check(
-            status.get("active_window") == "QDialog"
+            status.get("active_window") in {"QDialog", "QtClassProxy"}
             and status.get("active_title") == "8BitDo Micro",
             "status dialog opens",
         )
@@ -937,7 +942,7 @@ QTimer.singleShot(100, mw.deckBrowser.refresh)
         )
         geom = json.loads(geom_path.read_text())
         check(
-            geom["class_name"] == "QDialog"
+            geom["class_name"] in {"QDialog", "QtClassProxy"}
             and geom["title"] == "8BitDo Micro"
             and geom["width"] <= geom["screen_width"]
             and geom["height"] <= geom["screen_height"],

@@ -69,7 +69,7 @@ Pair = tuple[int, int]
 PairDirections = dict[Pair, dict[str, bool]]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ButtonEvent:
     """Edge-triggered button press or release."""
 
@@ -77,7 +77,7 @@ class ButtonEvent:
     pressed: bool
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DirectionEvent:
     """Edge-triggered D-pad direction press or release."""
 
@@ -85,7 +85,7 @@ class DirectionEvent:
     pressed: bool
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DeviceInfo:
     """Matching Linux input device exposed by sysfs."""
 

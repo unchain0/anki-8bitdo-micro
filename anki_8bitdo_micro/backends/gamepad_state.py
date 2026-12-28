@@ -76,7 +76,7 @@ _POV_DIRECTIONS = (
 )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class GamepadState:
     """Snapshot of currently pressed buttons and held D-pad directions."""
 
@@ -84,7 +84,7 @@ class GamepadState:
     directions: frozenset[str]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WinmmValues:
     """Raw values returned by the Windows joystick API."""
 

@@ -16,11 +16,41 @@ axes, and hat/D-pad control. Hold Minus + D-pad up for 5 seconds for D-pad
 control, Minus + D-pad left for left-stick control, or Minus + D-pad right for
 right-stick control. The add-on accepts all layouts.
 
+## Controls
+
+| Button | Action |
+|---|---|
+| D-pad up/down | Previous/next deck or card; scroll the review card; move focus in dialogs; hold to repeat |
+| D-pad left/right | Undo/redo in review; collapse/expand deck; back/study in overview; page up/down in browser; move focus in dialogs |
+| A | Open deck; study; reveal answer; Good on answer; open preview; confirm in dialogs |
+| B | Expand/collapse deck; back to deck list; Again on answer; close preview/browser; cancel in dialogs |
+| X | Reveal answer; Easy on answer; open browser; add note; next field in dialogs |
+| Y | Reveal answer; Hard on answer; open statistics; previous field in dialogs |
+| L1 / R1 | Undo / card info in review; undo/redo in lists and browser; previous/next field in dialogs |
+| L2 / R2 | Replay audio / toggle image occlusion masks in review; sync / fullscreen or deck options; cancel/confirm in dialogs |
+| Minus | Review: deck overview; overview: back to deck list; deck list: options; dialogs: cancel/close |
+| Plus | Sync; dialogs: confirm |
+| Home | Go to deck list / highlight current deck; focus main window from browser or dialogs |
+
+Screen-specific tables are in
+[anki_8bitdo_micro/config.md](anki_8bitdo_micro/config.md).
+
 ## Install
+
+The add-on requires Anki 2.1.50 or newer with Qt6. Anki builds that use Qt5
+are not supported because the add-on imports PyQt6. The minimum tested
+runtime is Anki 2.1.50 (Qt6); Anki 2.1.66, 23.10, and 26.09.4 (Qt6) also pass
+the Linux end-to-end suite.
+
+### From AnkiWeb
+
+Install from <https://ankiweb.net/shared/info/1198839853> or enter add-on code
+`1198839853` in **Tools > Add-ons > Get Add-ons**. Restart Anki after the
+install.
 
 ### From a release package
 
-Download `anki_8bitdo_micro-1.1.0.ankiaddon` from GitHub Releases, then open
+Download `anki_8bitdo_micro-1.1.1.ankiaddon` from GitHub Releases, then open
 Anki and use **Tools > Add-ons > Install from file**. Restart Anki after the
 install.
 
@@ -62,7 +92,8 @@ same table inside Anki.
 ## Development
 
 The project uses `uv` for tools and `pytest`, `ruff`, `radon`, and `ty` for
-checks. Python 3.11 or newer is required.
+checks. Python 3.11 or newer is required for the development tooling. The
+add-on code itself runs on Anki's bundled Python 3.9 or newer.
 
 ```sh
 uv sync
@@ -94,9 +125,9 @@ an existing profile into a temporary base, strips sync credentials, installs
 the add-on and a test agent, creates a virtual 8BitDo Micro uinput device, and
 drives the real Anki UI. It needs Linux, `/dev/uinput`, a C compiler, Anki
 installed as `anki` or via `ANKI_BIN`, and an existing Anki profile. It never
-opens the real Anki collection. The latest local run completed 59 checks with
+opens the real Anki collection. The latest local runs completed 59 checks with
 0 failures and 1 skipped focus-gating check (headless offscreen has no second
-desktop window).
+desktop window) on Anki 2.1.50, 2.1.66, 23.10, and 26.09.4 with Qt6.
 
 ### Cross-platform CI
 
@@ -112,16 +143,16 @@ requires an 8BitDo Micro in D mode attached to the target operating system.
 
 ## Distribution
 
-GitHub Releases hosts the `.ankiaddon` package. The package follows Anki's
-sharing layout: files are at the zip root, `manifest.json` contains `package`
-and `name`, and build-only files such as `meta.json` and `__pycache__` are not
-included. `tools/build_package.py` builds and verifies the package on every
-operating system.
+The add-on is published on AnkiWeb at
+<https://ankiweb.net/shared/info/1198839853> (add-on code `1198839853`). GitHub
+Releases hosts the same `.ankiaddon` package. The package follows AnkiWeb's
+add-on documentation and sharing layout: files are at the zip root,
+`manifest.json` contains `package` and `name`, and build-only files such as
+`meta.json` and `__pycache__` are not included. `tools/build_package.py`
+builds and verifies the package on every operating system.
 
-To list the add-on on AnkiWeb as well, sign in at
-<https://ankiweb.net/shared/addons> and upload the same `.ankiaddon` file with
-the Upload button. AnkiWeb assigns the public add-on code and handles
-compatibility metadata.
+The AnkiWeb compatibility metadata covers Anki 2.1.50 through 26.11+ and
+requires a Qt6 build of Anki. The tested minimum is Anki 2.1.50 (Qt6).
 
 ## License
 
